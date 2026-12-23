@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<g id="bg"><rect width="1024" height="1024" fill="#FFD23F"/>
+<g fill="#FFB800"><path d="M512 560L-200 200V-60z"/><path d="M512 560L120 -200H420z"/><path d="M512 560L720 -200H1040z"/><path d="M512 560L1240 130V420z"/><path d="M512 560L1240 720V1000z"/><path d="M512 560L-200 600V900z"/><path d="M512 560L860 1240H560z"/><path d="M512 560L160 1240H-120z"/></g></g>
+<g stroke="#1F1A38" stroke-width="26" stroke-linejoin="round" stroke-linecap="round">
+<path d="M228 900c0-140 120-190 284-190s284 50 284 190v160H228z" fill="#FF6B6B"/>
+<ellipse cx="216" cy="520" rx="62" ry="78" fill="#F2A07B"/><ellipse cx="808" cy="520" rx="62" ry="78" fill="#F2A07B"/>
+<path d="M232 480c0-210 120-320 280-320s280 110 280 320c0 230-110 372-280 372S232 710 232 480z" fill="#FFBE98"/>
+<path d="M214 430c-30-210 110-340 300-334 200-6 330 120 296 334-50-30-70-90-84-150-120 40-300 40-420-10-14 70-40 130-92 160z" fill="#4B3F72"/>
+<path d="M300 420l130 56-130 46M724 420l-130 56 130 46" fill="none" stroke-width="34"/>
+<path d="M280 352l130 26M744 352l-130 26" fill="none" stroke-width="34"/>
+<path d="M452 560c-6-50 24-74 60-74s66 24 60 74c-20 26-100 26-120 0z" fill="#FF6B6B"/>
+<path d="M388 690c0-70 60-86 124-86s124 16 124 86c0 80-50 118-124 118s-124-38-124-118z" fill="#7A1F3D"/>
+<path d="M424 668c40-26 136-26 176 0l-8 26H432z" fill="#fff" stroke-width="14"/>
+</g>
+<g fill="#3BCEAC" stroke="#1F1A38" stroke-width="20" stroke-linejoin="round">
+<path d="M690 730c50-10 110 10 110 56s-60 56-88 26c-20-22-40-50-22-82z"/><path d="M334 730c-50-10-110 10-110 56s60 56 88 26c20-22 40-50 22-82z"/>
+<circle cx="880" cy="690" r="34"/><circle cx="144" cy="690" r="34"/><circle cx="880" cy="880" r="26"/><circle cx="144" cy="880" r="26"/></g>
+</svg>
