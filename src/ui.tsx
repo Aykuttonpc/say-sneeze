@@ -68,11 +68,12 @@ export const Speaker = ({ on }: { on: boolean }) => <Svg width={24} height={24} 
 export const Cross = () => <Svg width={18} height={18} viewBox="0 0 40 40"><Path d="M8 8 L32 32 M32 8 L8 32" stroke={INK} strokeWidth={9} strokeLinecap="round" /></Svg>;
 export const Tick = ({ size = 20, color = MINT }: { size?: number; color?: string }) => <Svg width={size} height={size} viewBox="0 0 40 40"><Circle cx={20} cy={20} r={17} fill={color} stroke={INK} strokeWidth={4} /><Path d="M12 21 L18 27 L29 14" fill="none" stroke="#fff" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" /></Svg>;
 export const Lock = ({ size = 20 }: { size?: number }) => <Svg width={size} height={size} viewBox="0 0 40 40"><Path d="M12 18 V12 Q12 5 20 5 Q28 5 28 12 V18" fill="none" stroke={INK} strokeWidth={5} /><Rect x={7} y={17} width={26} height={19} rx={5} fill={SUN} stroke={INK} strokeWidth={4} /></Svg>;
-export const Icon = ({ is, size = 30 }: { is: 'album' | 'places' | 'frames' | 'shop'; size?: number }) => (
+export const Icon = ({ is, size = 30 }: { is: 'album' | 'places' | 'frames' | 'shop' | 'badges'; size?: number }) => (
   <Svg width={size} height={size} viewBox="0 0 40 40"><G stroke={INK} strokeWidth={3.5} strokeLinejoin="round" strokeLinecap="round">
     {is === 'album' ? <><Rect x={6} y={5} width={28} height={30} rx={4} fill={CORAL} /><Circle cx={20} cy={18} r={8} fill="#FFD3B0" /><Path d="M12 30 H28" /></>
       : is === 'places' ? <><Path d="M20 36 Q7 22 7 15 A13 13 0 0 1 33 15 Q33 22 20 36Z" fill={MINT} /><Circle cx={20} cy={15} r={5} fill="#fff" /></>
       : is === 'frames' ? <><Rect x={4} y={7} width={32} height={26} rx={3} fill={SUN} /><Rect x={11} y={13} width={18} height={14} fill="#fff" /></>
+      : is === 'badges' ? <><Path d="M10 4 L18 22 M30 4 L22 22" stroke={PINK} strokeWidth={8} /><Circle cx={20} cy={25} r={11} fill={SUN} /><Path d="M20 19 l1.9 4 l4.3 .5 l-3.2 2.9 l.9 4.3 l-3.9 -2.2 l-3.9 2.2 l.9 -4.3 l-3.2 -2.9 l4.3 -.5Z" fill="#fff" strokeWidth={1.5} /></>
       : <><Path d="M7 14 H33 L31 35 H9Z" fill={PINK} /><Path d="M14 18 V11 Q14 5 20 5 Q26 5 26 11 V18" fill="none" /></>}
   </G></Svg>
 );

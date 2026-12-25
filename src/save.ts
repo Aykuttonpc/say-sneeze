@@ -1,3 +1,4 @@
+import { noted } from './badges.ts';
 import { noStreak, visit, type Streak } from './days.ts';
 import { goalDone, newGoal, type Goal } from './goals.ts';
 import { FRAMES, MOODS, PEOPLE, PLACES, placeOf, type Mood, type Pack } from './people.ts';
@@ -6,10 +7,11 @@ import type { Shot } from './round.ts';
 export type Save = {
   v: 1; coins: number; rounds: number; best: number; most: number; album: Record<string, number[]>; places: string[]; place: string; packs: Pack[]; frame: string;
   goals: Goal[]; done: number; streak: Streak; daily: { day: number; score: number; most: number } | null; nudge: 'new' | 'on' | 'off';
+  faces: number; groups: number; badges: Record<string, number>;
 };
 export const newSave = (): Save => ({
   v: 1, coins: 0, rounds: 0, best: 0, most: 0, album: {}, places: ['studio'], place: 'studio', packs: [], frame: 'plain',
-  goals: [{ is: 'mood', mood: 'sneeze', n: 1, pay: 15 }, { is: 'group', n: 2, pay: 20 }, { is: 'faces', n: 5, pay: 20 }], done: 0, streak: noStreak(), daily: null, nudge: 'new',
+  goals: [{ is: 'mood', mood: 'sneeze', n: 1, pay: 15 }, { is: 'group', n: 2, pay: 20 }, { is: 'faces', n: 5, pay: 20 }], done: 0, streak: noStreak(), daily: null, nudge: 'new', faces: 0, groups: 0, badges: {},
 });
 
 export function readSave(text: string | null): Save {
@@ -18,7 +20,7 @@ export function readSave(text: string | null): Save {
     const o = JSON.parse(text ?? '') as Save;
     if (o?.v !== 1) return s;
     const out = { ...s, ...o };
-    const good = [out.coins, out.rounds, out.best, out.most, out.done].every(Number.isFinite) && [out.places, out.packs, out.goals].every(Array.isArray) && !!out.streak && !!out.album;
+    const good = [out.coins, out.rounds, out.best, out.most, out.done, out.faces, out.groups].every(Number.isFinite) && [out.places, out.packs, out.goals].every(Array.isArray) && !!out.streak && !!out.album && !!out.badges;
     return good ? out : s;
   } catch { return s; }
 }
@@ -47,7 +49,7 @@ export function endRound(s: Save, shots: Shot[], rand: () => number, day: number
   const coins = Math.round((score / 100) * payUp(s)) + done.reduce((n, g) => n + g.pay, 0) + rows.length * 40 + fresh.length * 2;
   const most = Math.max(0, ...shots.map((x) => x.caught)), own = day === null;
   const save: Save = {
-    ...s, album, goals, done: s.done + done.length, coins: s.coins + coins, rounds: s.rounds + 1, best: own ? Math.max(s.best, score) : s.best, most: Math.max(s.most, most),
+    ...s, ...noted(s, shots), album, goals, done: s.done + done.length, coins: s.coins + coins, rounds: s.rounds + 1, best: own ? Math.max(s.best, score) : s.best, most: Math.max(s.most, most),
     streak: own ? s.streak : visit(s.streak, day), daily: own ? s.daily : { day, score, most },
   };
   return { save, fresh, rows, goals: done, coins, score, record: own && s.rounds > 0 && score > s.best };

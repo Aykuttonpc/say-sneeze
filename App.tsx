@@ -3,6 +3,9 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, AppState, BackHandler, Easing, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Badges, Count, Near } from './src/Badges';
+import { prizeOf } from './src/badges';
+import { claim, stepOf, type Badge } from './src/climb';
 import { dayOf, seeded } from './src/days';
 import { Bust, type Look } from './src/Face';
 import { buzz, NATIVE } from './src/feel';
@@ -21,7 +24,7 @@ import { play } from './src/sound';
 import { Bits, Btn, Card, Coin, CORAL, GRAPE, Icon, INK, MINT, PINK, Pop, Pulse, Rays, Speaker, SUN, T, Tick } from './src/ui';
 import { useTill } from './src/useTill';
 
-type Phase = 'load' | 'home' | 'play' | 'result' | 'album' | 'places' | 'frames' | 'shop';
+type Phase = 'load' | 'home' | 'play' | 'result' | 'album' | 'places' | 'frames' | 'shop' | 'badges';
 type Game = { id: number; round: Round; lesson: boolean; daily: number | null; place: string };
 type Result = Took & { end: Ended; daily: boolean };
 const FONTS: Record<string, number> = Platform.OS === 'web' ? { BowlbyOne_400Regular: require('@expo-google-fonts/bowlby-one/400Regular/BowlbyOne_400Regular.ttf') } : {};
@@ -43,7 +46,7 @@ function Game() {
   const [phase, setPhase] = useState<Phase>('load'), at = useRef<Phase>('load'), from = useRef<Phase>('home');
   const [game, setGame] = useState<Game | null>(null), [res, setRes] = useState<Result | null>(null), [won, setWon] = useState('');
   const blade = useRef(new Animated.Value(0)).current, busy = useRef(false), rounds = useRef(0);
-  const { save, now, keep, sure, ready, sound, flipSound } = useKeep<Save>(newSave, readSave, (s) => (s.rounds ? go('home') : start(null)));
+  const { save, now, keep, sure, ready, sound, flipSound } = useKeep<Save>(newSave, readSave, () => go('home'));
   const till = useTill(ready, async (sku, asked) => {
     const next = grant(now.current, sku);
     if (next !== now.current) keep(next);
@@ -83,6 +86,12 @@ function Game() {
     if (!owns(s, id)) { const b = buyPlace(s, id); if (!b) { play('nice', 0.6); buzz('bad'); return; } s = b; play('buy'); buzz('good'); } else play('tap');
     keep(moveTo(s, id, Math.random));
   };
+  const take = (b: Badge<Save>) => {
+    const was = now.current, s = claim(was, b);
+    if (s === was) { play('nice', 0.5); return; }
+    keep({ ...s, coins: s.coins + prizeOf(stepOf(was, b).tier) });
+    play('buy'); buzz('good');
+  };
 
   useEffect(() => {
     if (!ready) return;
@@ -109,6 +118,7 @@ function Game() {
         {phase === 'album' && <Page title="Album" color={GRAPE} {...box} onClose={close}><Album save={save} width={width} height={inner} onShop={() => { play('tap'); go('shop'); }} /></Page>}
         {phase === 'places' && <Page title="Places" color="#1F8FE0" {...box} coins={save.coins} onClose={close}><Places save={save} height={inner} onPick={pickPlace} onShop={() => { play('tap'); go('shop'); }} /><T size={12} color="#fff" style={{ textAlign: 'center' }}>Every place you buy pays 10% more coins</T></Page>}
         {phase === 'frames' && <Page title="Frames" color="#7B2CBF" {...box} onClose={close}><Frames save={save} width={width} height={inner} onPick={(id) => { play('frame'); keep({ ...now.current, frame: id }); }} onShop={() => { play('tap'); go('shop'); }} /></Page>}
+        {phase === 'badges' && <Page title="Badges" color="#E8407A" {...box} coins={save.coins} onClose={close}><Badges save={save} onTake={take} /></Page>}
         {phase === 'shop' && <Page title="Shop" color="#17A28A" {...box} onClose={close}><Shop save={save} till={till} /></Page>}
         {!!won && <Pressable accessibilityRole="button" accessibilityLabel="Continue" onPress={() => setWon('')} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(31,26,56,0.75)', alignItems: 'center', justifyContent: 'center' }]}><Pop><Card style={{ padding: 26, alignItems: 'center', backgroundColor: SUN }}><T size={26}>{won}</T><T size={16}>is yours forever</T></Card></Pop><Bits /></Pressable>}
         {[0, 1].map((i) => <Animated.View key={i} pointerEvents="none" style={{ position: 'absolute', left: -40, right: -40, height: height * 0.62, [i ? 'bottom' : 'top']: 0, backgroundColor: i ? INK : '#2C2550', transform: [{ translateY: blade.interpolate({ inputRange: [0, 1], outputRange: [(i ? 1 : -1) * height * 0.75, 0] }) }, { rotate: i ? '-3deg' : '-3deg' }] }} />)}
@@ -131,7 +141,7 @@ function Mess({ width, ids }: { width: number; ids: string[] }) {
 
 function Home({ save, width, height, top, bottom, sound, flip, dailyDone, onPlay, onDaily, open }: { save: Save; width: number; height: number; top: number; bottom: number; sound: boolean; flip: () => void; dailyDone: boolean; onPlay: () => void; onDaily: () => void; open: (p: Phase) => void }) {
   const next = nextPlace(save), group = placeOf(save.place).group, total = { family: 48, office: 24, wedding: 36 }[group], ids = { family: ['gary', 'dot', 'zoe'], office: ['kyle', 'brenda', 'steve'], wedding: ['groom', 'bride', 'inlaw'] }[group];
-  const tabs: [Phase, string, 'album' | 'places' | 'frames' | 'shop', string][] = [['album', `${caughtIn(save, group)}/${total}`, 'album', 'Album'], ['places', next && save.coins >= next.price ? 'New!' : 'Places', 'places', 'Places'], ['frames', 'Frames', 'frames', 'Frames'], ['shop', 'Shop', 'shop', 'Shop']];
+  const tabs: [Phase, string, 'album' | 'places' | 'frames' | 'shop' | 'badges', string][] = [['album', `${caughtIn(save, group)}/${total}`, 'album', 'Album'], ['places', next && save.coins >= next.price ? 'New!' : 'Places', 'places', 'Places'], ['badges', 'Badges', 'badges', 'Badges'], ['frames', 'Frames', 'frames', 'Frames'], ['shop', 'Shop', 'shop', 'Shop']];
   return (
     <View style={{ flex: 1, paddingTop: top + 8, paddingBottom: bottom + 10, paddingHorizontal: 14, justifyContent: 'space-between' }}>
       <Rays size={Math.max(width, height) * 1.5} a={SUN} b="#FFC107" />
@@ -144,7 +154,7 @@ function Home({ save, width, height, top, bottom, sound, flip, dailyDone, onPlay
       <Card style={{ padding: 9, gap: 3 }}>{save.goals.map((g, i) => <View key={i} style={s.goal}><View style={[s.bullet, { backgroundColor: [CORAL, MINT, SUN][i] }]} /><T size={13} style={{ flex: 1 }}>{sayGoal(g)}</T><Coin size={16} /><T size={13}>{g.pay}</T></View>)}</Card>
       <Pulse by={0.025}><Btn label="PLAY" size={30} onPress={onPlay} /></Pulse>
       <Btn label={dailyDone ? `Daily photo: ${save.daily!.score.toLocaleString('en-US')}` : save.streak.days ? `Daily photo, day ${save.streak.days + 1}` : 'Daily photo'} color={MINT} text={INK} size={17} off={dailyDone} onPress={onDaily} />
-      <View style={{ flexDirection: 'row', gap: 8 }}>{tabs.map(([p, text, is, name]) => <Pressable key={p} accessibilityRole="button" accessibilityLabel={name} onPress={() => open(p)} style={[s.tab, text === 'New!' && { backgroundColor: '#FFB3C7' }]}><Icon is={is} /><T size={12}>{text}</T></Pressable>)}</View>
+      <View style={{ flexDirection: 'row', gap: 6 }}>{tabs.map(([p, text, is, name]) => <Pressable key={p} accessibilityRole="button" accessibilityLabel={name} onPress={() => open(p)} style={[s.tab, text === 'New!' && { backgroundColor: '#FFB3C7' }]}><Icon is={is} /><T size={11}>{text}</T>{p === 'badges' && <Count save={save} />}</Pressable>)}</View>
     </View>
   );
 }
@@ -174,6 +184,7 @@ function Results({ res, save, place, width, height, top, bottom, onAgain, onHome
         {save.rounds >= 3 && save.nudge === 'new' ? <Pressable accessibilityRole="button" accessibilityLabel="Remind me about the daily photo" onPress={onNudge} style={s.pill}><T size={12}>Remind me daily</T></Pressable>
           : next && <Pressable accessibilityRole="button" accessibilityLabel="Places" onPress={() => open('places')} style={[s.pill, gap <= 0 && { backgroundColor: SUN }]}><T size={12}>{gap <= 0 ? `Open ${next.name}!` : `${next.name}: ${gap} to go`}</T></Pressable>}
       </View>
+      <Near save={save} onPress={() => open('badges')} />
       <View style={{ flexDirection: 'row', gap: 10 }}><Btn label="Home" color="#fff" text={INK} size={16} style={{ width: 92, height: 72 }} onPress={onHome} /><Pulse by={0.025} style={{ flex: 1 }}><Btn label="AGAIN" color={PINK} size={28} style={{ height: 72 }} onPress={onAgain} /></Pulse></View>
       {res.record && <Bits />}
     </View>

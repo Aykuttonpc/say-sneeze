@@ -1,3 +1,4 @@
+import { nag } from './badges.ts';
 import type { Nudge } from './remind.ts';
 import type { Save } from './save.ts';
 
@@ -13,7 +14,7 @@ export function plan(s: Save, now: Date, today: number): Nudge[] {
   return [0, 1, 2, 4, 7].flatMap((d, i) => {
     const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, 18, 30);
     if (at.getTime() <= now.getTime() + 36e5 || (d === 0 && s.daily?.day === today)) return [];
-    const [title, body] = TEXT[(today + d + i) % TEXT.length];
+    const [title, body] = (d === 2 && nag(s)) || TEXT[(today + d + i) % TEXT.length];
     return [{ at, title, body }];
   });
 }
