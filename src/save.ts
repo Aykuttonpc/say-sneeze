@@ -5,12 +5,12 @@ import { FRAMES, MOODS, PEOPLE, PLACES, placeOf, type Mood, type Pack } from './
 import type { Shot } from './round.ts';
 
 export type Save = {
-  v: 1; coins: number; rounds: number; best: number; most: number; album: Record<string, number[]>; places: string[]; place: string; packs: Pack[]; frame: string;
+  v: 1; coins: number; rounds: number; best: number; most: number; album: Record<string, number[]>; places: string[]; place: string; packs: Pack[]; tried: string[]; frame: string;
   goals: Goal[]; done: number; streak: Streak; daily: { day: number; score: number; most: number } | null; nudge: 'new' | 'on' | 'off';
   faces: number; groups: number; badges: Record<string, number>;
 };
 export const newSave = (): Save => ({
-  v: 1, coins: 0, rounds: 0, best: 0, most: 0, album: {}, places: ['studio'], place: 'studio', packs: [], frame: 'plain',
+  v: 1, coins: 0, rounds: 0, best: 0, most: 0, album: {}, places: ['studio'], place: 'studio', packs: [], tried: [], frame: 'plain',
   goals: [{ is: 'mood', mood: 'sneeze', n: 1, pay: 15 }, { is: 'group', n: 2, pay: 20 }, { is: 'faces', n: 5, pay: 20 }], done: 0, streak: noStreak(), daily: null, nudge: 'new', faces: 0, groups: 0, badges: {},
 });
 
@@ -20,7 +20,7 @@ export function readSave(text: string | null): Save {
     const o = JSON.parse(text ?? '') as Save;
     if (o?.v !== 1) return s;
     const out = { ...s, ...o };
-    const good = [out.coins, out.rounds, out.best, out.most, out.done, out.faces, out.groups].every(Number.isFinite) && [out.places, out.packs, out.goals].every(Array.isArray) && !!out.streak && !!out.album && !!out.badges;
+    const good = [out.coins, out.rounds, out.best, out.most, out.done, out.faces, out.groups].every(Number.isFinite) && [out.places, out.packs, out.tried, out.goals].every(Array.isArray) && !!out.streak && !!out.album && !!out.badges;
     return good ? out : s;
   } catch { return s; }
 }

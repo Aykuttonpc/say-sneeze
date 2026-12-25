@@ -1,6 +1,6 @@
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, AppState, BackHandler, Easing, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Badges, Count, Near } from './src/Badges';
@@ -10,10 +10,12 @@ import { dayOf, seeded } from './src/days';
 import { Bust, type Look } from './src/Face';
 import { buzz, NATIVE } from './src/feel';
 import { sayGoal } from './src/goals';
-import { GOODS, grant } from './src/goods';
+import { freeTry } from './src/deal';
+import { GOODS, grant, hasGood, lend, untried } from './src/goods';
 import { useKeep } from './src/keep';
 import { plan } from './src/nudges';
 import { MOODS, personOf, PLACES, placeOf } from './src/people';
+import { Offer } from './src/Offer';
 import { Play, type Ended } from './src/Play';
 import { askNudges, setNudges } from './src/remind';
 import { bestOf, makeRound, pickCast, type Round } from './src/round';
@@ -44,12 +46,12 @@ export default function App() {
 function Game() {
   const [font] = useFonts(FONTS), win = useWindowDimensions(), edge = useSafeAreaInsets(), width = Math.min(win.width, 480), height = win.height;
   const [phase, setPhase] = useState<Phase>('load'), at = useRef<Phase>('load'), from = useRef<Phase>('home');
-  const [game, setGame] = useState<Game | null>(null), [res, setRes] = useState<Result | null>(null), [won, setWon] = useState('');
+  const [game, setGame] = useState<Game | null>(null), [res, setRes] = useState<Result | null>(null), [won, setWon] = useState(''), [lent, setLent] = useState<string | null>(null);
   const blade = useRef(new Animated.Value(0)).current, busy = useRef(false), rounds = useRef(0);
   const { save, now, keep, sure, ready, sound, flipSound } = useKeep<Save>(newSave, readSave, () => go('home'));
   const till = useTill(ready, async (sku, asked) => {
     const next = grant(now.current, sku);
-    if (next !== now.current) keep(next);
+    if (next !== now.current) keep(!asked ? next : sku === 'frames_filters' ? lend(next, sku) : sku === 'whole_album' ? next : moveTo(next, lend(next, sku).place, Math.random));
     await sure();
     if (asked) { play('buy'); buzz('good'); setWon(GOODS.find((g) => g.sku === sku)?.name ?? ''); }
   });
@@ -65,8 +67,10 @@ function Game() {
   const open = (p: Phase) => { play('tap'); from.current = at.current === 'result' ? 'result' : 'home'; cut(() => go(p)); };
   const close = () => { play('tap'); cut(() => go(from.current === 'result' && res ? 'result' : 'home')); };
 
-  function start(daily: number | null) {
-    const s = now.current, id = ++rounds.current, group = placeOf(s.place).group;
+  function start(daily: number | null, sku: string | null = null) {
+    if (sku) keep({ ...now.current, tried: [...now.current.tried, sku] });
+    setLent(sku);
+    const s = sku ? lend(now.current, sku) : now.current, id = ++rounds.current, group = placeOf(s.place).group;
     if (!s.rounds) { setGame({ id, round: firstRound(), lesson: true, daily: null, place: 'studio' }); go('play'); return; }
     const rand = daily === null ? Math.random : seeded(9000 + daily), who = daily === null ? pickCast(group, (w) => wants(s, w).length, rand) : pickCast('family', () => 3, rand);
     const place = daily === null ? s.place : PLACES.filter((p) => p.group === 'family')[daily % 7].id;
@@ -74,6 +78,7 @@ function Game() {
     go('play');
   }
   const again = (daily: number | null = null) => { play('start'); cut(() => start(daily)); };
+  const tryOut = (sku: string) => { play('start'); cut(() => start(null, sku)); };
   const today = dayOf(new Date()), dailyDone = save.daily?.day === today;
 
   const onEnd = (end: Ended) => {
@@ -107,13 +112,14 @@ function Game() {
   if (Platform.OS === 'web') Object.assign((globalThis as any).__sneeze ??= {}, { now, keep, go, start, at });
 
   if (!ready || (!font && Platform.OS === 'web')) return <View style={{ flex: 1, backgroundColor: SUN }} />;
-  const box = { top: edge.top, bottom: edge.bottom }, inner = height - edge.top - edge.bottom - 62;
+  const box = { top: edge.top, bottom: edge.bottom }, inner = height - edge.top - edge.bottom - 62, shown = lent ? lend(save, lent) : save;
+  const deal = phase !== 'result' ? undefined : GOODS.find((g) => g.sku === (lent && !hasGood(save, g) ? lent : lent ? '' : freeTry(save.rounds, untried(save))));
   return (
     <View style={{ flex: 1, backgroundColor: INK, alignItems: 'center' }}>
       <View style={{ width, flex: 1, overflow: 'hidden' }}>
         {phase === 'home' && <Home save={save} width={width} height={height} {...box} sound={sound} flip={flipSound} dailyDone={dailyDone} onPlay={() => again()} onDaily={() => again(today)} open={open} />}
-        {phase === 'play' && game && <Play key={game.id} round={game.round} lesson={game.lesson} place={game.place} frame={save.frame} width={width} height={height} {...box} best={game.daily === null ? save.best : 0} onEnd={onEnd} onQuit={() => { play('tap'); cut(() => go('home')); }} hook={Platform.OS === 'web' ? (h) => { (globalThis as any).__play = h; } : undefined} />}
-        {phase === 'result' && res && <Results res={res} save={save} place={game?.place ?? save.place} width={width} height={height} {...box} onAgain={() => again()} onHome={() => { play('tap'); cut(() => go('home')); }} open={open}
+        {phase === 'play' && game && <Play key={game.id} round={game.round} lesson={game.lesson} place={game.place} frame={shown.frame} width={width} height={height} {...box} best={game.daily === null ? save.best : 0} onEnd={onEnd} onQuit={() => { play('tap'); cut(() => go('home')); }} hook={Platform.OS === 'web' ? (h) => { (globalThis as any).__play = h; } : undefined} />}
+        {phase === 'result' && res && <Results res={res} save={save} frame={shown.frame} offer={deal && <Offer good={deal} keep={!!lent} till={till} onTry={() => tryOut(deal.sku)} />} place={game?.place ?? save.place} width={width} height={height} {...box} onAgain={() => again()} onHome={() => { play('tap'); cut(() => go('home')); }} open={open}
           onNudge={() => { askNudges().then((ok) => keep({ ...now.current, nudge: ok ? 'on' : 'off' })).catch(() => keep({ ...now.current, nudge: 'off' })); }} />}
         {phase === 'album' && <Page title="Album" color={GRAPE} {...box} onClose={close}><Album save={save} width={width} height={inner} onShop={() => { play('tap'); go('shop'); }} /></Page>}
         {phase === 'places' && <Page title="Places" color="#1F8FE0" {...box} coins={save.coins} onClose={close}><Places save={save} height={inner} onPick={pickPlace} onShop={() => { play('tap'); go('shop'); }} /><T size={12} color="#fff" style={{ textAlign: 'center' }}>Every place you buy pays 10% more coins</T></Page>}
@@ -159,7 +165,7 @@ function Home({ save, width, height, top, bottom, sound, flip, dailyDone, onPlay
   );
 }
 
-function Results({ res, save, place, width, height, top, bottom, onAgain, onHome, open, onNudge }: { res: Result; save: Save; place: string; width: number; height: number; top: number; bottom: number; onAgain: () => void; onHome: () => void; open: (p: Phase) => void; onNudge: () => void }) {
+function Results({ res, save, frame, offer, place, width, height, top, bottom, onAgain, onHome, open, onNudge }: { res: Result; save: Save; frame: string; offer?: ReactNode; place: string; width: number; height: number; top: number; bottom: number; onAgain: () => void; onHome: () => void; open: (p: Phase) => void; onNudge: () => void }) {
   const best = useMemo(() => bestOf(res.end.shots), [res]), next = nextPlace(save), [count, setCount] = useState(0), photo = Math.min(width * 0.62, height * 0.33);
   useEffect(() => { let n = 0; const id = setInterval(() => { n += 1; setCount(Math.round((res.score * Math.min(n, 14)) / 14)); if (n >= 14) clearInterval(id); }, 40); if (res.fresh.length) { const t = setTimeout(() => play('fresh'), 500); return () => { clearInterval(id); clearTimeout(t); }; } return () => clearInterval(id); }, []);
   const short = save.best - res.score, say = res.record ? 'NEW BEST!' : res.daily ? `Daily photo, day ${save.streak.days}` : res.end.near ? `So close: ${res.end.near}` : short > 0 && short < save.best * 0.35 ? `${short.toLocaleString('en-US')} short of your best` : res.end.fired ? 'Too many nice photos' : 'What a mess';
@@ -168,7 +174,7 @@ function Results({ res, save, place, width, height, top, bottom, onAgain, onHome
     <View style={{ flex: 1, paddingTop: top + 8, paddingBottom: bottom + 10, paddingHorizontal: 14, justifyContent: 'space-between' }}>
       <Rays size={Math.max(width, height) * 1.5} a="#FF6B6B" b="#FF7F7F" />
       <View style={{ alignItems: 'center' }}><T size={44} color="#fff">{count.toLocaleString('en-US')}</T><View style={[s.sign, { backgroundColor: res.record ? SUN : '#fff', paddingVertical: 1 }]}><T size={15}>{say}</T></View></View>
-      <View style={{ alignItems: 'center' }}>{best ? <Pop wait={120} tilt={-3}><Photo faces={best.faces} place={place} frame={save.frame} width={photo} caption={captionOf(best)} /></Pop> : <Pop><Bust p={personOf('biscuit')} look="yawn" size={photo * 0.7} /></Pop>}</View>
+      <View style={{ alignItems: 'center' }}>{best ? <Pop wait={120} tilt={-3}><Photo faces={best.faces} place={place} frame={frame} width={photo} caption={captionOf(best)} /></Pop> : <Pop><Bust p={personOf('biscuit')} look="yawn" size={photo * 0.7} /></Pop>}</View>
       {res.fresh.length > 0 ? (
         <Pressable accessibilityRole="button" accessibilityLabel={`${res.fresh.length} new faces, open the album`} onPress={() => open('album')}><Card style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, height: 58, gap: 4 }}>
           <T size={11} style={{ width: 62 }} lines={2}>{`${res.fresh.length} NEW\n${res.fresh.length > 1 ? 'faces' : 'face'}`}</T>
@@ -184,7 +190,7 @@ function Results({ res, save, place, width, height, top, bottom, onAgain, onHome
         {save.rounds >= 3 && save.nudge === 'new' ? <Pressable accessibilityRole="button" accessibilityLabel="Remind me about the daily photo" onPress={onNudge} style={s.pill}><T size={12}>Remind me daily</T></Pressable>
           : next && <Pressable accessibilityRole="button" accessibilityLabel="Places" onPress={() => open('places')} style={[s.pill, gap <= 0 && { backgroundColor: SUN }]}><T size={12}>{gap <= 0 ? `Open ${next.name}!` : `${next.name}: ${gap} to go`}</T></Pressable>}
       </View>
-      <Near save={save} onPress={() => open('badges')} />
+      {offer ?? <Near save={save} onPress={() => open('badges')} />}
       <View style={{ flexDirection: 'row', gap: 10 }}><Btn label="Home" color="#fff" text={INK} size={16} style={{ width: 92, height: 72 }} onPress={onHome} /><Pulse by={0.025} style={{ flex: 1 }}><Btn label="AGAIN" color={PINK} size={28} style={{ height: 72 }} onPress={onAgain} /></Pulse></View>
       {res.record && <Bits />}
     </View>

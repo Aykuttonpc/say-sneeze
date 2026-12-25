@@ -81,6 +81,7 @@ export function Frames({ save, width, height, onPick, onShop }: { save: Save; wi
 const FACE: Record<string, [string, 'sneeze' | 'blink' | 'yawn' | 'scream' | 'derp' | 'burp'][]> = { whole_album: [['bride', 'scream'], ['kyle', 'derp']], wedding_disaster: [['lily', 'sneeze'], ['chad', 'burp']], office_party: [['steve', 'yawn'], ['brenda', 'scream']], frames_filters: [] };
 export function Shop({ save, till }: { save: Save; till: Till }) {
   useEffect(() => { till.look(); }, []);
+  const off = till.off(GOODS[0], GOODS.slice(1).filter((g) => !hasGood(save, g)));
   const links: [string, () => void][] = [[till.busy === 'restore' ? 'Restoring...' : 'Restore purchases', till.bringBack], ['Privacy', () => { Linking.openURL(`${SITE}privacy.html`).catch(() => {}); }], ['Support', () => { Linking.openURL(SITE).catch(() => {}); }]];
   return (
     <View style={{ flex: 1, justifyContent: 'space-evenly' }}>
@@ -95,6 +96,7 @@ export function Shop({ save, till }: { save: Save; till: Till }) {
             <View style={{ flex: 1, paddingHorizontal: 6 }}><T size={17} color="#fff">{g.name}</T><T size={11} color="#fff" lines={2}>{g.line}</T>
               {mine ? <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', height: 34 }}><Tick /><T size={14} color="#fff">Yours forever</T></View> : <Btn label={till.busy === g.sku ? '...' : price} color={SUN} text={INK} size={15} style={{ marginTop: 3, height: 40 }} off={!!till.busy} onPress={() => till.pay(g.sku)} />}
             </View>
+            {g === GOODS[0] && off > 0 && !mine && <View style={{ position: 'absolute', right: 4, top: 3, transform: [{ rotate: '4deg' }], backgroundColor: SUN, borderRadius: 12, borderWidth: 3, borderColor: INK, paddingHorizontal: 8, paddingVertical: 1 }}><T size={12}>{`SAVE ${off}%`}</T></View>}
           </Card>
         );
       })}
