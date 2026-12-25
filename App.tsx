@@ -23,8 +23,10 @@ import { buyPlace, caughtIn, endRound, moveTo, newSave, nextPlace, owns, readSav
 import { captionOf, Photo } from './src/Scene';
 import { Album, Frames, Page, Places, Purse, Shop } from './src/Screens';
 import { play } from './src/sound';
-import { Bits, Btn, Card, Coin, CORAL, GRAPE, Icon, INK, MINT, PINK, Pop, Pulse, Rays, Speaker, SUN, T, Tick } from './src/ui';
+import { Bits, Btn, Card, Coin, CORAL, GRAPE, Icon, INK, MINT, PINK, Pop, Pulse, Rays, Speaker, SUN, T, Tick, font } from './src/ui';
 import { useTill } from './src/useTill';
+import { brag, More, ShareMark } from './src/More';
+import { goodMoment } from './src/review';
 
 type Phase = 'load' | 'home' | 'play' | 'result' | 'album' | 'places' | 'frames' | 'shop' | 'badges';
 type Game = { id: number; round: Round; lesson: boolean; daily: number | null; place: string };
@@ -84,7 +86,7 @@ function Game() {
   const onEnd = (end: Ended) => {
     const took = endRound(now.current, end.shots, Math.random, game!.daily);
     keep(took.save);
-    cut(() => { setRes({ ...took, end, daily: game!.daily !== null }); go('result'); play(took.record ? 'buy' : 'coins'); });
+    cut(() => { setRes({ ...took, end, daily: game!.daily !== null }); go('result'); play(took.record ? 'buy' : 'coins'); if (took.record || took.goals.length) { const id = game!.id; goodMoment(() => at.current === 'result' && rounds.current === id); } });
   };
   const pickPlace = (id: string) => {
     let s = now.current;
@@ -151,7 +153,7 @@ function Home({ save, width, height, top, bottom, sound, flip, dailyDone, onPlay
   return (
     <View style={{ flex: 1, paddingTop: top + 8, paddingBottom: bottom + 10, paddingHorizontal: 14, justifyContent: 'space-between' }}>
       <Rays size={Math.max(width, height) * 1.5} a={SUN} b="#FFC107" />
-      <View style={s.bar}><Pressable accessibilityRole="switch" accessibilityLabel="Sound" accessibilityState={{ checked: sound }} hitSlop={8} onPress={flip} style={s.dot}><Speaker on={sound} /></Pressable><Purse n={save.coins} /></View>
+      <View style={s.bar}><Pressable accessibilityRole="switch" accessibilityLabel="Sound" accessibilityState={{ checked: sound }} hitSlop={8} onPress={flip} style={s.dot}><Speaker on={sound} /></Pressable><More font={font} look={[s.dot, { backgroundColor: PINK, marginLeft: 8, marginRight: 'auto' }]} onTap={() => play('tap')} /><Purse n={save.coins} /></View>
       <View style={{ alignItems: 'center' }}>
         <Pop tilt={-3}><View style={[s.sign, { backgroundColor: CORAL }]}><T size={Math.min(52, width * 0.115)} color="#fff">SAY SNEEZE</T></View></Pop>
         <T size={15} style={{ marginTop: 8 }}>Ruin the family photo</T>
@@ -191,7 +193,7 @@ function Results({ res, save, frame, offer, place, width, height, top, bottom, o
           : next && <Pressable accessibilityRole="button" accessibilityLabel="Places" onPress={() => open('places')} style={[s.pill, gap <= 0 && { backgroundColor: SUN }]}><T size={12}>{gap <= 0 ? `Open ${next.name}!` : `${next.name}: ${gap} to go`}</T></Pressable>}
       </View>
       {offer ?? <Near save={save} onPress={() => open('badges')} />}
-      <View style={{ flexDirection: 'row', gap: 10 }}><Btn label="Home" color="#fff" text={INK} size={16} style={{ width: 92, height: 72 }} onPress={onHome} /><Pulse by={0.025} style={{ flex: 1 }}><Btn label="AGAIN" color={PINK} size={28} style={{ height: 72 }} onPress={onAgain} /></Pulse></View>
+      <View style={{ flexDirection: 'row', gap: 10 }}><Btn label="Home" color="#fff" text={INK} size={16} style={{ width: 84, height: 72 }} onPress={onHome} /><Btn label="Share" color={SUN} style={{ width: 64, height: 72 }} onPress={() => { play('tap'); brag(`🤧📸 I ruined a photo for ${res.score} points in Say Sneeze. Beat that.`); }}><ShareMark /></Btn><Pulse by={0.025} style={{ flex: 1 }}><Btn label="AGAIN" color={PINK} size={28} style={{ height: 72 }} onPress={onAgain} /></Pulse></View>
       {res.record && <Bits />}
     </View>
   );
